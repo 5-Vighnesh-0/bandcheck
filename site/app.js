@@ -85,6 +85,7 @@ async function show(files, sample = false) {
       ...(f.file ? [el('p', {}, el('code', {}, `${f.file}:${f.line}`))] : [])))));
   const name = $('form').elements.app;
   name.readOnly = sample; // a sample result must never be saved under a real app's name
+  $('hint').textContent = sample ? 'This is the sample. Choose your app folder to make a record for your own app.' : '';
   if (sample) name.value = EXAMPLE;
   else if (name.value === EXAMPLE) name.value = '';
   $('results').hidden = $('decide').hidden = false;

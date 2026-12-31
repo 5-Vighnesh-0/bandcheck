@@ -38,12 +38,14 @@ button.quiet::before { content: none; }
 .status:empty + .pick { display: none; }
 .check > .pick { margin-top: 1.5rem; }
 
+@media (forced-colors: active) { .button, button { border: 2px solid ButtonText; } }
+
 /* The gate: one phone stays on screen while the words change around it. */
 .gate { position: relative; height: 610vh; height: 610svh; color: #fff; }
 .hero { position: absolute; z-index: 3; inset: 0 0 auto; height: 100svh; display: flex; flex-direction: column; padding: 1.75rem var(--edge) 0; pointer-events: none; }
 .hero a, .hero .actions > * { pointer-events: auto; }
 nav { display: flex; align-items: center; gap: 0 2rem; font-weight: 600; }
-nav a { text-decoration: none; padding: .6rem 0; }
+nav a { text-decoration: none; padding: .7rem 0; }
 nav a:hover { text-decoration: underline; }
 .brand { font-size: 1.5rem; margin-right: auto; }
 .pitch { margin: auto 0; padding-bottom: 5vh; width: min(48vw, 46rem); display: grid; gap: clamp(1.1rem, 2.6vh, 1.75rem); }
@@ -70,11 +72,13 @@ h1 { font-size: clamp(2.6rem, min(5.7vw, 10.5vh), 5.6rem); line-height: .93; }
 .flat { display: none; }
 .no-gl canvas { visibility: hidden; }
 .no-gl .flat { position: absolute; inset: auto -26px 26px; display: grid; gap: 12px; }
+.no-gl [data-band="none"] .flat, .no-gl [data-band="0"] span:nth-child(-n+3), .no-gl [data-band="1"] span:nth-child(-n+2), .no-gl [data-band="2"] span:first-child { visibility: hidden; }
 .flat span { padding: 14px 24px; background: var(--print), var(--yellow); font: 900 24px/1 Anybody, sans-serif; }
 .flat span:nth-child(1) { background: var(--print), var(--sky); } .flat span:nth-child(2) { background: var(--print), var(--orange); } .flat span:nth-child(3) { background: var(--print), var(--pink); }
 
 .beats { position: sticky; z-index: 2; top: 0; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; padding: 0 var(--edge); pointer-events: none; }
 .beats > div { position: absolute; top: 0; bottom: 0; width: min(44vw, 42rem); display: grid; align-content: center; gap: 1.25rem; opacity: 0; }
+.beats .pick { justify-self: start; pointer-events: auto; }
 .beats h2 { font-size: clamp(2.2rem, 4.6vw, 4.4rem); }
 .beats h3 { font-size: clamp(3rem, 6.1vw, 6.2rem); line-height: .9; }
 .beats p { font-size: clamp(1.2rem, 1.9vw, 1.6rem); line-height: 1.35; max-width: 24em; }
@@ -109,6 +113,8 @@ input, select { width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 2p
 input[readonly] { background: none; }
 input::placeholder { color: var(--soft); }
 .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
+.hint { margin-bottom: 1rem; }
+.hint:empty { display: none; }
 label { font-weight: 600; }
 .fields label { display: grid; gap: .35rem; }
 fieldset { border: 0; margin: 0 0 2rem; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; }
@@ -193,7 +199,7 @@ footer p { margin: 0 auto; }
 }
 
 /* Reduced motion, no script, or a very small window: nothing is held in place and every line can be read in order. */
-@media (prefers-reduced-motion: reduce), (scripting: none), (max-width: 50rem) and (max-height: 26rem) {
+@media (prefers-reduced-motion: reduce), (scripting: none), (max-width: 50rem) and (max-height: 28rem) {
   .gate { height: auto; }
   .stage { position: absolute; inset: 0 0 auto; }
   .hero { position: relative; height: auto; min-height: 100svh; }

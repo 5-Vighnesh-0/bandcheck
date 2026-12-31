@@ -66,7 +66,7 @@
         <div><h3>13 to 15</h3><p>Maybe the public profile stays off.</p></div>
         <div><h3>16 to 17</h3><p>Maybe strangers still can't send messages.</p></div>
         <div><h3>18 and over</h3><p>Maybe nothing changes. That is a decision too.</p></div>
-        <div><h2>You decide what each band sees. But does your code ask?</h2></div>
+        <div><h2>You decide what each band sees. But does your code ask?</h2><button class="pick" type="button">Choose app folder</button></div>
       </div>
     </div>
 
@@ -89,8 +89,9 @@
         <p>Once you receive a signal, California treats you as knowing the user's age range. Write down what your app does for each band, even when the answer is nothing.</p>
         <form id="form" aria-labelledby="decide-title">
           <div id="chart" class="chart"></div>
+          <p id="hint" class="hint"></p>
           <div class="fields">
-            <label>App name <input name="app" autocomplete="off" required></label>
+            <label>App name <input name="app" autocomplete="off" required aria-describedby="hint"></label>
             <label>App version <input name="version" autocomplete="off"></label>
             <label>Decided by <input name="person" autocomplete="name"></label>
           </div>

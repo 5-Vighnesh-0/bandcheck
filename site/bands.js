@@ -214,17 +214,22 @@ export function createBands(back, front, bands, size) {
   }));
   const layers = [layer(back, -1, designs), layer(front, 1, designs)];
   if (layers.includes(null)) return null;
+  const made = []; // most frames move a band without bending it, so its shape is kept
   // `scale` turns the band's own units (a phone 300 wide) into pixels on this screen.
   return ({ states, scale, ...scene }) => {
     const meshes = states.map((state, design) => ({ design, rx: 0, ry: 0, rz: 0, x: 0, y: 0, z: 0, ...state })).filter((s) => !s.hidden);
     for (const mesh of meshes) {
       mesh.x *= scale; mesh.y *= scale; mesh.z *= scale;
-      const { points, length, start } = strip({ ...size, half: size.half * (mesh.loose ?? 1), bend: size.bend * (mesh.round ?? 1), wrap: mesh.wrap ?? 1 });
+      const { loose = 1, round = 1, wrap = 1, design } = mesh;
+      const key = [scale, loose, round, wrap].join();
+      if (made[design]?.key === key) { mesh.data = made[design].data; continue; }
+      const { points, length, start } = strip({ ...size, half: size.half * loose, bend: size.bend * round, wrap });
       mesh.data = new Float32Array(points.flatMap(([s, x, z, nx, nz]) => {
         const along = 1 - (s - start) / length;
         const lift = (1 - along) * 5; // the loose end lies on top of the other
         return [-1, 1].flatMap((v) => [(x + nx * lift) * scale, v * scale * size.height / 2, (z + nz * lift) * scale, (v + 1) / 2, nx, nz, along]);
       }));
+      made[design] = { key, data: mesh.data };
     }
     for (const paint of layers) paint({ ...scene, meshes });
   };

@@ -2,7 +2,7 @@
 import { createBands } from './bands.js';
 
 const $ = (id) => document.getElementById(id);
-const calm = matchMedia('(prefers-reduced-motion: reduce), (max-width: 50rem) and (max-height: 26rem)'); // no room for the scene either
+const calm = matchMedia('(prefers-reduced-motion: reduce), (max-width: 50rem) and (max-height: 28rem)'); // no room for the scene either
 const narrow = matchMedia('(max-width: 50rem)');
 const pinned = matchMedia('(min-width: 50.01rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference)');
 const pointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -80,7 +80,8 @@ function band(i) {
   const wrap = 0.78 * between(t, SNAP[i] - 0.3, SNAP[i]) + 0.22 * shut[i];
   const open = 1 - clamp(wrap);
   return {
-    ...WORN[i], wrap: Math.min(wrap, 1.02), x: side * (1 - slide) * 1500,
+    ...WORN[i], wrap: Math.min(wrap, 1.02), x: (1 - slide) * 1500, // always from the right, clear of the words
+   
     rx: WORN[i].rx + open * 0.35, rz: WORN[i].rz + side * open * 0.12,
     loose: 1 + (1 - shut[i]) * 0.12, round: 1 + (1 - shut[i]) * 1.1,
   };
@@ -98,11 +99,12 @@ let shown = '';
 function screen() {
   const reached = calm.matches ? -1 : SNAP.reduce((n, at, i) => (now >= at ? i : n), -1);
   const asking = !calm.matches && now > 1.5 && reached < 0;
-  const key = `${reached}${asking}`;
+  const bare = !calm.matches && now > 0.6 && reached < 0;
+  const key = `${reached}${asking}${bare}`;
   if (key === shown) return;
   shown = key;
   $('signal').textContent = NAMES[reached] ?? (asking ? 'asking' : 'not asked');
-  phone.dataset.band = reached;
+  phone.dataset.band = bare ? 'none' : reached;
   rows.forEach((row, i) => {
     row.textContent = reached < 0 ? 'On' : FEATURES[reached][i];
     row.className = row.textContent === 'On' ? '' : 'held';
@@ -149,6 +151,7 @@ function frame(time) {
     const [from, to] = CUES[i];
     const seen = calm.matches ? 1 : Math.min(clamp((now - from) / 0.1), clamp((to - now) / 0.1));
     beat.style.opacity = seen; // still there for screen readers
+    if (i === CUES.length - 1) beat.lastElementChild.style.visibility = seen ? '' : 'hidden'; // but nobody can tab to an unseen button
   });
   draw?.({
     width, height, scale, shade: SHADE,
@@ -172,40 +175,46 @@ function wake() {
 
 // The dates run past on one strip. Scrolling pulls it along; on small screens it is swiped instead.
 const [rules, laws, close] = [$('rules'), $('laws'), $('close')];
+let pulledTo = 0;
 function sections() {
   const view = innerHeight;
-  if (pinned.matches) {
-    const box = rules.getBoundingClientRect();
-    const travel = box.height - view;
-    if (box.top < view && box.bottom > 0 && travel > 0) laws.scrollLeft = clamp(-box.top / travel) * (laws.scrollWidth - laws.clientWidth);
+  const box = rules.getBoundingClientRect();
+  const travel = box.height - view;
+  const reach = laws.scrollWidth - laws.clientWidth;
+  if (pinned.matches && Math.abs(laws.scrollLeft - pulledTo) > 2) {
+    // Something else moved the strip (a focused link, find in page, a screen reader), so bring the page to match.
+    pulledTo = laws.scrollLeft;
+    scrollTo(0, scrollY + box.top + (pulledTo / reach) * travel);
+  } else if (pinned.matches && box.top < view && box.bottom > 0) {
+    laws.scrollLeft = clamp(-box.top / travel) * reach;
+    pulledTo = laws.scrollLeft;
   }
   const top = close.getBoundingClientRect().top;
   close.style.setProperty('--gap', calm.matches ? 0 : 1 - ease((view - top) / (Math.min(close.offsetHeight, view) * 0.92)));
 }
-
-// Tabbing to a link further along has to pull the strip there too.
-laws.addEventListener('focusin', ({ target }) => {
-  const item = target.closest('li');
-  if (!item || !pinned.matches || !target.matches(':focus-visible')) return;
-  const share = clamp((item.offsetLeft - laws.firstElementChild.offsetLeft) / (laws.scrollWidth - laws.clientWidth));
-  scrollTo(0, scrollY + rules.getBoundingClientRect().top + share * (rules.offsetHeight - innerHeight));
-});
+function fit() {
+  laws.tabIndex = pinned.matches ? -1 : 0; // only worth a stop when arrow keys can move it
+  pulledTo = laws.scrollLeft;
+  sections();
+  wake();
+}
+laws.addEventListener('scroll', sections, { passive: true });
 
 const inView = new IntersectionObserver(([entry]) => {
   gate.toggleAttribute('data-seen', entry.isIntersecting);
   if (entry.isIntersecting) wake();
 });
 addEventListener('scroll', () => { sections(); if (gate.hasAttribute('data-seen')) wake(); }, { passive: true });
-addEventListener('resize', () => { sections(); wake(); });
+addEventListener('resize', fit);
 addEventListener('pointermove', (event) => {
   if (!pointer.matches || calm.matches || !gate.hasAttribute('data-seen')) return;
   lean.toX = (event.clientX / innerWidth) * 2 - 1;
   lean.toY = (event.clientY / innerHeight) * 2 - 1;
   wake();
 }, { passive: true });
-calm.addEventListener('change', () => { sections(); wake(); });
+calm.addEventListener('change', fit);
 
-sections();
+fit();
 inView.observe(gate);
 document.fonts.load('900 40px Anybody', 'UNDER 13').catch(() => {}).then(() => {
   try { draw = createBands($('back'), $('front'), BANDS, SIZE); } catch { draw = null; }
