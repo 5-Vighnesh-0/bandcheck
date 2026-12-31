@@ -2,7 +2,7 @@
 import { createBands } from './bands.js';
 
 const $ = (id) => document.getElementById(id);
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = matchMedia('(prefers-reduced-motion: reduce), (max-width: 50rem) and (max-height: 26rem)'); // no room for the scene either
 const narrow = matchMedia('(max-width: 50rem)');
 const pinned = matchMedia('(min-width: 50.01rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference)');
 const pointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -28,11 +28,11 @@ const OPENING = [
   pose({ y: -34, rx: 0.1, rz: 0.05 }),
   pose({ y: -214, rx: 0.5, rz: 0.2, loose: 1.5, round: 5, wrap: 0.95 }),
 ];
-// Thrown clear, some of them past the viewer.
+// Thrown clear, past the viewer and away from the words.
 const THROWN = [
-  pose({ x: -900, y: 560, z: 420, rx: 0.9, rz: 0.7, wrap: 0.5, round: 3 }),
+  pose({ x: -260, y: 900, z: 420, rx: 0.9, rz: 0.7, wrap: 0.5, round: 3 }),
   pose({ x: 1100, y: 300, z: 300, rx: 0.4, rz: -0.8, wrap: 0.3, round: 4 }),
-  pose({ x: -1000, y: -480, z: 380, rx: 1, rz: -0.5, wrap: 0.4, round: 3 }),
+  pose({ x: 1150, y: -260, z: 380, rx: 1, rz: 0.5, wrap: 0.4, round: 3 }),
   pose({ x: 900, y: -760, z: 460, rx: 0.8, rz: 0.9, wrap: 0.5, round: 5 }),
 ];
 // Fastened: youngest at the bottom, like marks on a height chart.
@@ -110,7 +110,7 @@ function screen() {
 }
 
 function frame(time) {
-  const passed = (time - last) / 1000 || 0.016;
+  const passed = clamp((time - last) / 1000, 0, 0.25);
   const step = Math.min(passed, 0.05);
   last = time;
   const height = $('back').clientHeight;
@@ -118,7 +118,7 @@ function frame(time) {
   const target = clamp(-gate.getBoundingClientRect().top / height, 0, 12);
   now = calm.matches ? 0 : now + (target - now) * (1 - Math.exp(-step * 11));
   if (Math.abs(target - now) < 0.0005) now = target;
-  arrived = Math.min(1, arrived + Math.min(passed, 0.25) / 1.1);
+  arrived = Math.min(1, arrived + passed / 1.1);
   let moving = now !== target || arrived < 1;
   // Small fixed steps keep the springs stable when a slow device draws few frames.
   const goals = SNAP.map((at) => (now >= at ? 1 : 0));

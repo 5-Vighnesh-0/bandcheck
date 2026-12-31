@@ -12,6 +12,7 @@ const el = (tag, props = {}, ...children) => {
 const CHOICES = ['No change', 'Some features limited', 'Parent approval needed', 'App not available', 'Treated as under 18'];
 const EXAMPLE = 'Notes (a made-up sample)';
 let scan = null;
+let picks = 0;
 
 $('checked').textContent = RULES_CHECKED;
 for (const law of LAWS) {
@@ -83,6 +84,7 @@ async function show(files, sample = false) {
       el('p', {}, `${f.fix} `, el('a', { href: f.source, rel: 'noopener' }, 'Read the docs')),
       ...(f.file ? [el('p', {}, el('code', {}, `${f.file}:${f.line}`))] : [])))));
   const name = $('form').elements.app;
+  name.readOnly = sample; // a sample result must never be saved under a real app's name
   if (sample) name.value = EXAMPLE;
   else if (name.value === EXAMPLE) name.value = '';
   $('results').hidden = $('decide').hidden = false;
@@ -101,15 +103,19 @@ $('folder').addEventListener('change', async (event) => {
   event.target.value = '';
   if (!picked.length) return;
   clear();
+  const pick = ++picks;
   $('status').textContent = 'Reading your project';
   $('check').scrollIntoView();
   try {
     const wanted = picked
       .map((file) => ({ file, path: file.webkitRelativePath.split('/').slice(1).join('/') }))
       .filter(({ file, path }) => shouldRead(path) && fits(path, file.size));
-    await show(await Promise.all(wanted.map(async ({ file, path }) => ({ path, text: await file.text() }))));
+    const files = await Promise.all(wanted.map(async ({ file, path }) => ({ path, text: await file.text() })));
+    if (pick !== picks) return; // another folder was chosen while this one was being read
+    await show(files);
     $(scan ? 'results-title' : 'status').focus();
   } catch {
+    if (pick !== picks) return;
     $('status').textContent = 'Your browser could not read some of those files. Close any program that is changing them, then choose the folder again.';
   }
 });

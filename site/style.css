@@ -35,7 +35,7 @@ button.quiet::before { content: none; }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .note { font-size: 1rem; }
 .status { font-weight: 700; }
-.status:empty, .status:empty + .pick { display: none; }
+.status:empty + .pick { display: none; }
 .check > .pick { margin-top: 1.5rem; }
 
 /* The gate: one phone stays on screen while the words change around it. */
@@ -68,6 +68,7 @@ h1 { font-size: clamp(2.6rem, min(5.7vw, 10.5vh), 5.6rem); line-height: .93; }
 .phone .memo b { display: block; font-size: 15px; }
 /* Only seen when the browser can't draw the 3D bands. */
 .flat { display: none; }
+.no-gl canvas { visibility: hidden; }
 .no-gl .flat { position: absolute; inset: auto -26px 26px; display: grid; gap: 12px; }
 .flat span { padding: 14px 24px; background: var(--print), var(--yellow); font: 900 24px/1 Anybody, sans-serif; }
 .flat span:nth-child(1) { background: var(--print), var(--sky); } .flat span:nth-child(2) { background: var(--print), var(--orange); } .flat span:nth-child(3) { background: var(--print), var(--pink); }
@@ -105,6 +106,7 @@ h1 { font-size: clamp(2.6rem, min(5.7vw, 10.5vh), 5.6rem); line-height: .93; }
 .row:has(option:checked:not([value=""])) > b::before { border-width: .5rem; background: var(--blank); }
 .row:nth-child(1) { --band: var(--blank); } .row:nth-child(2) { --band: var(--sky); } .row:nth-child(3) { --band: var(--orange); } .row:nth-child(4) { --band: var(--pink); } .row:nth-child(5) { --band: var(--yellow); }
 input, select { width: 100%; min-height: 3rem; padding: .4rem .75rem; border: 2px solid var(--ink); border-radius: 0; background: var(--blank); color: inherit; font: inherit; }
+input[readonly] { background: none; }
 input::placeholder { color: var(--soft); }
 .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-bottom: 2rem; }
 label { font-weight: 600; }
@@ -148,6 +150,7 @@ code { user-select: all; }
 .end.left { left: 0; transform: translateX(calc(var(--gap, 0) * -100%)); }
 .end.right { right: 0; transform: translateX(calc(var(--gap, 0) * 100%)); }
 .strap .pick { z-index: 1; min-height: 4.5rem; padding: .5rem 2.2rem .5rem 4.4rem; background: var(--ink); color: #fff; font-size: clamp(1.15rem, 2vw, 1.5rem); }
+.strap .pick:focus-visible { outline-color: var(--ink); }
 .strap .pick::before { left: 1.5rem; width: 1.7rem; height: 1.7rem; border-color: var(--yellow); background: var(--ink); }
 footer { align-self: end; padding: 3rem var(--edge) 2rem; font-size: 1rem; }
 footer p { margin: 0 auto; }
@@ -179,7 +182,7 @@ footer p { margin: 0 auto; }
   .laws li::before { left: 1.2rem; }
 }
 
-@media (max-width: 24rem) { nav a:last-child { display: none; } }
+@media (max-width: 26rem) { nav a:last-child { display: none; } }
 /* A phone held sideways. */
 @media (min-width: 40rem) and (max-height: 30rem) {
   .hero { padding-top: .75rem; }
@@ -189,13 +192,14 @@ footer p { margin: 0 auto; }
   .pitch .button, .pitch button { min-height: 2.75rem; font-size: 1rem; }
 }
 
-/* Reduced motion, or no script: nothing is held in place and every line can be read in order. */
-@media (prefers-reduced-motion: reduce), (scripting: none) {
+/* Reduced motion, no script, or a very small window: nothing is held in place and every line can be read in order. */
+@media (prefers-reduced-motion: reduce), (scripting: none), (max-width: 50rem) and (max-height: 26rem) {
   .gate { height: auto; }
   .stage { position: absolute; inset: 0 0 auto; }
-  .hero { position: relative; }
+  .hero { position: relative; height: auto; min-height: 100svh; }
   .beats { position: static; height: auto; margin: 0; padding-block: 3rem 6rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem; }
   .beats > div { position: static; width: auto; height: auto; opacity: 1 !important; align-content: start; }
   .beats h2, .beats h3 { font-size: 2rem; line-height: 1; }
   .button, button, .button::before, button::before, .row > b::before { transition: none; }
 }
+@media (scripting: none) { .rules { height: auto; } }
