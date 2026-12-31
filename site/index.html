@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bandcheck: does your app ask for the age signal?</title>
+  <meta name="description" content="Check whether your iOS or Android project requests the age signal that California, Texas and others expect. Free, and your code stays in your browser.">
+  <meta property="og:title" content="Does your app ask how old its users are?">
+  <meta property="og:description" content="Check your iOS or Android project for the age signal new laws expect. Your code stays in your browser.">
+  <meta name="theme-color" content="#dfe9ea">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="font/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the check</a>
+  <main id="main">
+    <header class="hero">
+      <div class="pitch">
+        <p class="brand">Bandcheck</p>
+        <h1>Does your app ask how old its users are?</h1>
+        <p class="lead">From 1 January 2027, California expects apps to request an age signal when they are downloaded and launched. A Texas law is already in effect. Choose your project folder to see whether your app asks.</p>
+        <div class="actions">
+          <label class="button" for="folder">Choose app folder</label>
+          <input id="folder" class="visually-hidden" type="file" webkitdirectory multiple>
+          <button id="sample" class="quiet" type="button">Try a sample app</button>
+        </div>
+        <p class="note">Your code is read in this tab and never uploaded. Works with Kotlin, Java, Swift, Flutter, Expo, React Native and Capacitor projects.</p>
+        <p id="status" class="status" role="status"></p>
+      </div>
+      <div class="ruler" aria-hidden="true">
+        <span class="band b4">18 and over</span><span class="band b3">16 to 17</span><span class="band b2">13 to 15</span><span class="band b1">Under 13</span>
+      </div>
+    </header>
+
+    <section id="results" hidden aria-labelledby="results-title">
+      <h2 id="results-title" tabindex="-1"></h2>
+      <p id="results-sub"></p>
+      <ul id="findings" class="findings"></ul>
+    </section>
+
+    <section id="decide" hidden aria-labelledby="decide-title">
+      <h2 id="decide-title">Decide what each age band sees</h2>
+      <p>Once you receive a signal, California treats you as knowing the user's age range. Write down what your app does for each band, even when the answer is nothing.</p>
+      <form id="form">
+        <div id="chart" class="chart"></div>
+        <div class="fields">
+          <label>App name <input name="app" autocomplete="off" required></label>
+          <label>App version <input name="version" autocomplete="off"></label>
+          <label>Decided by <input name="person" autocomplete="name"></label>
+        </div>
+        <fieldset id="places"><legend>Where is the app offered?</legend></fieldset>
+        <div class="actions">
+          <button id="save" type="submit">Download the record</button>
+          <span id="price" class="note"></span>
+        </div>
+        <p id="saved" class="status" role="status"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="laws-title">
+      <h2 id="laws-title">Where the rules stand</h2>
+      <p>Last checked on <span id="checked"></span>. These laws are changing quickly, so read the source before you rely on a date.</p>
+      <dl id="laws" class="laws"></dl>
+    </section>
+
+    <section aria-labelledby="ci-title">
+      <h2 id="ci-title">Check every build</h2>
+      <p>The same check runs in a terminal or in CI. It exits with an error when the request is missing or needs a fix.</p>
+      <pre tabindex="0"><code>npx github:5-Vighnesh-0/bandcheck path/to/your/app</code></pre>
+    </section>
+
+    <section aria-labelledby="limits-title">
+      <h2 id="limits-title">What this check cannot tell you</h2>
+      <ul class="plain">
+        <li>It reads code without running it, so test on a real device that an answer comes back.</li>
+        <li>It looks for known names, so it can miss a request made through your own private library.</li>
+        <li>It does not recognise Unity, Unreal, .NET MAUI, XcodeGen or Kotlin Multiplatform iOS projects yet.</li>
+        <li>In a folder with several apps, one that asks can hide one that does not. Scan each app separately.</li>
+        <li>It does not decide which laws apply to you, and it is not legal advice. Ask a lawyer about your own app.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>
+    <p>Bandcheck is open source and is not affiliated with Apple, Google or any government. <a href="https://github.com/5-Vighnesh-0/bandcheck">Read the code or report a wrong result</a></p>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

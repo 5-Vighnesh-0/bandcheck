@@ -1,0 +1,102 @@
+import { analyze, fingerprint, record, shouldRead, fits, BANDS, LEVELS, RULES_CHECKED } from './engine.js';
+import { LAWS } from './laws.js';
+import { SAMPLE } from './sample.js';
+import { CHECKOUT_URL, PRICE } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const CHOICES = ['No change', 'Some features limited', 'Parent approval needed', 'App not available', 'Treated as under 18'];
+let scan = null;
+
+$('checked').textContent = RULES_CHECKED;
+for (const law of LAWS) {
+  const links = [el('a', { href: law.source, rel: 'noopener' }, `Source: ${law.by}`)];
+  if (law.official) links.push(' ', el('a', { href: law.official, rel: 'noopener' }, law.id === 'ca' ? 'Official text' : 'Google Play dates'));
+  $('laws').append(el('div', {}, el('dt', {}, el('b', {}, law.place), law.when), el('dd', {}, `${law.what} `, ...links)));
+  $('places').append(el('label', {}, el('input', { type: 'checkbox', name: 'place', value: law.id, checked: true }), law.place));
+}
+[...BANDS.keys()].reverse().forEach((i) => {
+  const select = el('select', { name: `choice${i}` }, el('option', { value: '' }, 'Choose a decision'), ...CHOICES.map((c) => el('option', {}, c)));
+  select.setAttribute('aria-label', `${BANDS[i]}: decision`);
+  const why = el('input', { name: `why${i}`, placeholder: 'Why?', autocomplete: 'off' });
+  why.setAttribute('aria-label', `${BANDS[i]}: reason`);
+  $('chart').append(el('div', { className: 'row' }, el('b', {}, BANDS[i]), select, why));
+});
+
+if (new URLSearchParams(location.search).has('paid')) {
+  localStorage.setItem('paid', '1');
+  history.replaceState(null, '', location.pathname);
+}
+const locked = () => CHECKOUT_URL && localStorage.getItem('paid') !== '1';
+$('price').textContent = locked() ? `${PRICE} per app, paid once.` : CHECKOUT_URL ? '' : 'Free during launch.';
+if (locked()) $('save').textContent = `Buy the record for ${PRICE}`;
+
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+async function show(files) {
+  // Clear the last app first, so a failed scan can never be saved under its results.
+  scan = null;
+  $('results').hidden = $('decide').hidden = true;
+  $('saved').textContent = '';
+  const result = analyze(files);
+  if (!result.platforms.length) {
+    $('status').textContent = 'No iOS or Android app found in that folder. Choose the folder that holds your Xcode, Gradle, Flutter or Expo project.';
+    return;
+  }
+  scan = { result, hash: await fingerprint(files) };
+  $('status').textContent = '';
+  const missing = result.findings.filter((f) => f.level === 'missing').length;
+  const fixes = result.findings.filter((f) => f.level === 'fix').length;
+  let title = 'Your app asks for the age signal';
+  if (missing === result.platforms.length) title = 'Your app does not ask for the age signal';
+  else if (missing) title = 'Your app is missing the request on one platform';
+  else if (fixes) title = `Your app has ${count(fixes, 'thing')} to fix`;
+  else if (!result.findings.some((f) => f.level === 'ok')) title = 'We could not confirm that your app asks';
+  $('results-title').textContent = title;
+  $('results-sub').textContent = `Read ${count(result.filesRead, 'file')}. Found ${result.platforms.map((p) => (p === 'ios' ? 'iOS' : 'Android')).join(' and ')}.`;
+  $('findings').replaceChildren(...result.findings.map((f) => el('li', {},
+    el('strong', { className: f.level }, LEVELS[f.level]),
+    el('div', {},
+      el('h3', {}, f.title),
+      el('p', {}, `${f.fix} `, el('a', { href: f.source, rel: 'noopener' }, 'Read the docs')),
+      ...(f.file ? [el('p', {}, el('code', {}, `${f.file}:${f.line}`))] : [])))));
+  $('results').hidden = $('decide').hidden = false;
+  $('results-title').focus();
+}
+
+$('sample').addEventListener('click', () => show(SAMPLE));
+$('folder').addEventListener('change', async (event) => {
+  const picked = [...event.target.files];
+  event.target.value = '';
+  if (!picked.length) return;
+  $('status').textContent = 'Reading your project';
+  try {
+    const wanted = picked
+      .map((file) => ({ file, path: file.webkitRelativePath.split('/').slice(1).join('/') }))
+      .filter(({ file, path }) => shouldRead(path) && fits(path, file.size));
+    await show(await Promise.all(wanted.map(async ({ file, path }) => ({ path, text: await file.text() }))));
+  } catch {
+    $('status').textContent = 'Your browser could not read some of those files. Close any program that is changing them, then choose the folder again.';
+  }
+});
+
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (locked()) { location.href = CHECKOUT_URL; return; }
+  const data = new FormData(event.target);
+  const date = new Date().toISOString();
+  const text = record({
+    app: data.get('app'), version: data.get('version'), person: data.get('person'), date, ...scan,
+    decisions: BANDS.map((_, i) => ({ choice: data.get(`choice${i}`), why: data.get(`why${i}`) })),
+    laws: LAWS.filter((law) => data.getAll('place').includes(law.id)),
+  });
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+  const name = `age-signal-record-${date.slice(0, 10)}.md`;
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  $('saved').textContent = `Downloaded ${name}. Keep it with your release notes.`;
+});

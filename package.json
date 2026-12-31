@@ -1,0 +1,12 @@
+{
+  "name": "bandcheck",
+  "version": "0.1.0",
+  "description": "Checks whether an iOS or Android project asks for the age signal that new app laws expect.",
+  "type": "module",
+  "bin": { "bandcheck": "bin/bandcheck.js" },
+  "files": ["bin", "site/engine.js"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "repository": "github:5-Vighnesh-0/bandcheck",
+  "license": "MIT"
+}
