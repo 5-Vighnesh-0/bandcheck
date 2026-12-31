@@ -106,7 +106,7 @@ export function analyze(input) {
     const call = find(native, /\.\s*checkAgeSignals\s*\(/);
     const dep = find(named(/\.gradle(\.kts)?$|\.toml$/), /com\.google\.android\.play(?::|"\s*,\s*name\s*[=:]\s*")age-signals(?::([\w.-]+))?/);
     if (call) {
-      add('ok', 'android', 'Your Android code asks Google Play for the age signal', 'Run it on a real device to confirm an answer comes back.', `${GOOGLE}test-age-signals-api`, call);
+      add('ok', 'android', 'The Android code asks Google Play for the age signal', 'Run it on a real device to confirm an answer comes back.', `${GOOGLE}test-age-signals-api`, call);
       let version = dep?.match[1];
       if (dep && !version) {
         const toml = files.find((f) => f.path === dep.file).text;
@@ -130,14 +130,14 @@ export function analyze(input) {
     } else if (wrapper?.call && STALE_WRAPPERS.has(wrapper.name)) {
       add('fix', 'android', `${wrapper.name} uses a Google library that is too old`, 'It cannot ask for access, which Google has required since 0.0.4. Switch to a library built on age-signals 0.0.6.', `${GOOGLE}release-notes`, wrapper.call);
     } else if (wrapper?.call) {
-      add('ok', 'android', `Your app uses ${wrapper.name} for the Android age signal`, 'Run it on a real device to confirm an answer comes back.', `${GOOGLE}test-age-signals-api`, wrapper.call);
+      add('ok', 'android', `The app uses ${wrapper.name} for the Android age signal`, 'Run it on a real device to confirm an answer comes back.', `${GOOGLE}test-age-signals-api`, wrapper.call);
       add('check', 'android', `Check which Google library ${wrapper.name} includes`, 'Your installed version should include age-signals 0.0.6. Older ones only return answers in some regions.', `${GOOGLE}release-notes`);
     } else if (wrapper?.imported) {
-      add('check', 'android', `Your app imports ${wrapper.name}, but we found no call`, 'Make sure the signal is requested when the app launches.', `${GOOGLE}request-age-signals`, wrapper.imported);
+      add('check', 'android', `The app imports ${wrapper.name}, but we found no call`, 'Make sure the signal is requested when the app launches.', `${GOOGLE}request-age-signals`, wrapper.imported);
     } else if (dep || wrapper) {
       add('missing', 'android', 'An age signals library is installed, but nothing calls it', 'Request the signal when the app launches.', `${GOOGLE}request-age-signals`, dep);
     } else {
-      add('missing', 'android', 'Your Android app does not ask for the age signal', 'Add com.google.android.play:age-signals:0.0.6 and request the signal when the app launches.', `${GOOGLE}use-age-signals-api`);
+      add('missing', 'android', 'The Android app does not ask for the age signal', 'Add com.google.android.play:age-signals:0.0.6 and request the signal when the app launches.', `${GOOGLE}use-age-signals-api`);
     }
   }
 
@@ -152,14 +152,14 @@ export function analyze(input) {
     const entitled = entitledTargets.length > 0
       || find(named(/(^|\/)app\.(json|config\.[cm]?[jt]s)$/), new RegExp(`${key}['"]\\s*:\\s*true`));
     if (call || wrapper?.call) {
-      add('ok', 'ios', call ? 'Your iOS code asks for the declared age range' : `Your app uses ${wrapper.name} for the iOS age range`, 'Run it on a real device to confirm an answer comes back.', APPLE, call ?? wrapper.call);
+      add('ok', 'ios', call ? 'The iOS code asks for the declared age range' : `The app uses ${wrapper.name} for the iOS age range`, 'Run it on a real device to confirm an answer comes back.', APPLE, call ?? wrapper.call);
       if (!entitled) add(call ? 'fix' : 'check', 'ios', 'The Declared Age Range entitlement was not found', `Turn on the Declared Age Range capability in Xcode. It adds ${ENTITLEMENT}.`, APPLE);
       else if (entitledTargets.length && entitledTargets.length < targets.length) add('check', 'ios', 'Only some of your targets have the age range entitlement', 'Make sure the main app target is one of them.', APPLE, { file: entitledTargets[0].path, line: 1 });
       if (call && !find(swift, /\bdeclinedSharing\b|\bguard\s+case\s+(let\s+)?\.sharing\b/)) add('check', 'ios', 'No handling found for people who decline to share their age', 'Handle the declinedSharing response and decide what those people see.', APPLE, call);
     } else if (wrapper?.imported) {
-      add('check', 'ios', `Your app imports ${wrapper.name}, but we found no call`, 'Make sure the age range is requested when the app launches.', APPLE, wrapper.imported);
+      add('check', 'ios', `The app imports ${wrapper.name}, but we found no call`, 'Make sure the age range is requested when the app launches.', APPLE, wrapper.imported);
     } else {
-      add('missing', 'ios', entitled || wrapper ? 'Age range support is set up on iOS, but nothing calls it' : 'Your iOS app does not ask for the age range', 'Turn on the Declared Age Range capability and call requestAgeRange when the app launches.', APPLE);
+      add('missing', 'ios', entitled || wrapper ? 'Age range support is set up on iOS, but nothing calls it' : 'The iOS app does not ask for the age range', 'Turn on the Declared Age Range capability and call requestAgeRange when the app launches.', APPLE);
     }
   }
 
