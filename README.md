@@ -18,7 +18,7 @@ npx github:5-Vighnesh-0/bandcheck path/to/your/app
 | 1 | A request is missing or needs a fix |
 | 2 | No app was found, or the folder could not be read |
 
-**In a browser:** open the site, choose your app folder, write down what each age band sees, and download a dated record. Files are read in the tab and never uploaded. As a second safeguard, the site's security policy blocks fetch, XHR and WebSocket requests.
+**In a browser:** open [bandcheck-roan.vercel.app](https://bandcheck-roan.vercel.app), choose your app folder, write down what each age band sees, and download a dated record. Files are read in the tab and never uploaded. As a second safeguard, the site's security policy blocks fetch, XHR and WebSocket requests.
 
 ## What it checks
 
