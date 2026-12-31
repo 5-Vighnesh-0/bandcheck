@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bandcheck-roan.vercel.app/sitemap.xml

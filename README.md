@@ -20,6 +20,8 @@ npx github:5-Vighnesh-0/bandcheck path/to/your/app
 
 **In a browser:** open [bandcheck-roan.vercel.app](https://bandcheck-roan.vercel.app), choose your app folder, write down what each age band sees, and download a dated record. Files are read in the tab and never uploaded. As a second safeguard, the site's security policy blocks fetch, XHR and WebSocket requests.
 
+**Need to add the request?** The [guide](https://bandcheck-roan.vercel.app/guide.html) has the Kotlin and Swift code.
+
 ## What it checks
 
 - **Android:** Google Play Age Signals is installed, called, recent enough (0.0.6), asks for access, and handles users who still have to verify their age.

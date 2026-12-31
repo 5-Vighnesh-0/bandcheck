@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to request the age signal on Android and iOS | Bandcheck</title>
+  <meta name="description" content="Copy the Kotlin and Swift code that asks Google Play and the App Store for a user's age range, and avoid the mistakes that make the request fail.">
+  <link rel="canonical" href="https://bandcheck-roan.vercel.app/guide.html">
+  <meta property="og:title" content="How to request the age signal on Android and iOS">
+  <meta property="og:description" content="Kotlin and Swift code for Play Age Signals and Declared Age Range, and the mistakes that make the request fail.">
+  <meta property="og:image" content="https://bandcheck-roan.vercel.app/preview.png">
+  <meta property="og:image:alt" content="A phone wearing four wristbands, one for each age band.">
+  <meta property="og:url" content="https://bandcheck-roan.vercel.app/guide.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0d6b45">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="guide">
+  <a class="skip" href="#android">Skip to the code</a>
+  <header>
+    <nav aria-label="Page">
+      <a class="brand" href="./">Bandcheck</a>
+      <a href="#android">Android</a>
+      <a href="#ios">iOS</a>
+    </nav>
+    <h1>How to request the age signal</h1>
+    <p class="lead">From 1 January 2027, California expects apps to ask for a user's age range when they are downloaded and launched. This is the code for Google Play and the App Store.</p>
+    <a class="button" href="./#check">Check if your app asks</a>
+  </header>
+
+  <main>
+    <section id="android">
+      <h2>Android</h2>
+      <p>Google Play's Age Signals library works on Android 6 and newer. Add version 0.0.6 to your app's <code>build.gradle.kts</code>:</p>
+      <pre tabindex="0"><code>implementation("com.google.android.play:age-signals:0.0.6")</code></pre>
+      <p>Then ask for access when the app launches, and read the signal only if it is shared:</p>
+      <pre tabindex="0" id="kotlin"><code>import com.google.android.play.agesignals.*
+import com.google.android.play.agesignals.model.AgeSignalsStatus
+
+private fun readAgeBand() {
+    val signals = AgeSignalsManagerFactory.create(applicationContext)
+    val access = AgeSignalsAccessRequest.builder().setActivity(this).build()
+
+    signals.requestAgeSignalsAccess(access)
+        .addOnSuccessListener { answer -&gt;
+            when (answer.ageSignalsStatus()) {
+                AgeSignalsStatus.SHARED -&gt; readSharedAge(signals)
+                AgeSignalsStatus.VERIFICATION_REQUIRED -&gt; sendToPlayStoreToVerify()
+                else -&gt; applyBand(null)
+            }
+        }
+        .addOnFailureListener { applyBand(null) }
+}
+
+private fun readSharedAge(signals: AgeSignalsManager) {
+    signals.checkAgeSignals(AgeSignalsRequest.builder().build())
+        .addOnSuccessListener { applyBand(it.ageLower()) }
+        .addOnFailureListener { applyBand(null) }
+}</code></pre>
+      <p>You write <code>applyBand</code> and <code>sendToPlayStoreToVerify</code>. The first gets the lowest age in the band: 0, 13, 16 or 18. It gets <code>null</code> when there is no answer.</p>
+      <p class="links"><a href="https://developer.android.com/google/play/age-signals/request-age-signals">Google: request age signals</a> <a href="https://developer.android.com/google/play/age-signals/test-age-signals-api">Google: test your handling</a></p>
+    </section>
+
+    <section id="ios">
+      <h2>iOS</h2>
+      <p>Apple's Declared Age Range works on iOS 26 and newer. In Xcode, open your app target, then Signing &amp; Capabilities, and add the Declared Age Range capability. In SwiftUI, add this modifier to your first screen, inside <code>if #available(iOS 26.0, *)</code>:</p>
+      <pre tabindex="0" id="swift"><code>import DeclaredAgeRange
+import SwiftUI
+
+@available(iOS 26.0, *)
+struct AgeCheck: ViewModifier {
+    @Environment(\.requestAgeRange) private var requestAgeRange
+
+    func body(content: Content) -&gt; some View {
+        content.task {
+            do {
+                switch try await requestAgeRange(ageGates: 13, 16, 18) {
+                case .sharing(let range):
+                    applyBand(range.lowerBound ?? 0) // no lower bound: under 13
+                case .declinedSharing:
+                    applyBand(nil)
+                @unknown default:
+                    applyBand(nil)
+                }
+            } catch {
+                applyBand(nil)
+            }
+        }
+    }
+}</code></pre>
+      <p>In UIKit, call <code>AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: viewController)</code> and handle the same answers.</p>
+      <p class="links"><a href="https://developer.apple.com/documentation/declaredagerange/requesting-people-share-their-age-range-with-your-app">Apple: request an age range</a></p>
+    </section>
+
+    <section id="libraries">
+      <h2>Flutter, Expo, React Native and Capacitor</h2>
+      <p>These libraries wrap both stores. We have not tested them, so check that the version you install includes Google's age-signals 0.0.6.</p>
+      <ul class="plain">
+        <li>Flutter: <code>age_range_signals</code></li>
+        <li>Expo: <code>expo-age-range</code></li>
+        <li>React Native: <code>react-native-age-signals</code> or <code>react-native-play-age-range-declaration</code></li>
+        <li>Capacitor: <code>@capgo/capacitor-age-range</code> or <code>@capawesome/capacitor-age-signals</code></li>
+      </ul>
+    </section>
+
+    <section id="mistakes">
+      <h2>What goes wrong</h2>
+      <ul class="plain">
+        <li><b>Under 13 looks different on each platform.</b> Android gives a lower age of 0. iOS gives no lower age at all. If your iOS code reads that as "no answer", you will miss the youngest users.</li>
+        <li><b>Android never asks for access.</b> Since version 0.0.4, <code>requestAgeSignalsAccess()</code> has to come before <code>checkAgeSignals()</code>.</li>
+        <li><b>The app still reads <code>userStatus</code>.</b> Google stopped supporting it in 0.0.4. Use <code>ageRangeSource</code> and <code>significantChangeStatus</code>.</li>
+        <li><b>The iOS capability is missing.</b> The code needs the <code>com.apple.developer.declared-age-range</code> entitlement.</li>
+        <li><b>The signal reaches analytics or ads.</b> Google allows it only for giving people an experience that suits their age.</li>
+      </ul>
+    </section>
+
+    <section id="decide">
+      <h2>Decide what each band sees</h2>
+      <p>Once you receive a signal, California treats you as knowing that user's age range. Choose what your app does for each band and for people who give no answer, even if the choice is to change nothing.</p>
+      <p>California's law does not ask you to keep a written record. A dated note of what you checked and decided is still useful when someone asks later, and Bandcheck can make one from your scan.</p>
+      <p class="links"><a href="https://lexlint.io/l/us-ca-assembly-bill-1856-2025-2026-regular-sessi">LexLint summary of AB 1856</a> <a href="https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260AB1856">Official text</a> <a href="./#rules">Dates in other places</a></p>
+      <a class="button" href="./#check">Check if your app asks</a>
+    </section>
+  </main>
+
+  <footer>
+    <p>Written from Google's and Apple's documentation on 31 December 2026. These snippets are a starting point and have not been run on a device, so test yours on a real phone. This is not legal advice, and Bandcheck is not affiliated with Apple, Google or any government. <a href="https://github.com/5-Vighnesh-0/bandcheck">Report a mistake</a></p>
+  </footer>
+</body>
+</html>
