@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { analyze, fingerprint, fits, record, shouldRead } from '../site/engine.js';
@@ -154,4 +154,9 @@ test('command line exit codes: 1 for gaps, 0 when complete, 2 when unreadable', 
   assert.equal(run([gradle(DEP), kt(GOOD_KT)]), 0);
   assert.equal(run([]), 2);
   assert.equal(spawnSync(process.execPath, ['bin/bandcheck.js', '/no/such/dir']).status, 2);
+});
+test('the code in the guide passes the check', () => {
+  const page = readFileSync(new URL('../site/guide.html', import.meta.url), 'utf8');
+  const snippet = (id) => page.split(`id="${id}"><code>`)[1].split('</code>')[0].replaceAll('&gt;', '>');
+  assert.deepEqual(levels([gradle(snippet('gradle')), kt(snippet('kotlin')), pbx, swift(snippet('swift')), entitlements]), ['android:ok', 'ios:ok']);
 });
