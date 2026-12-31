@@ -27,13 +27,20 @@ for (const law of LAWS) {
   $('chart').append(el('div', { className: 'row' }, el('b', {}, BANDS[i]), select, why));
 });
 
-if (new URLSearchParams(location.search).has('paid')) {
+if (CHECKOUT_URL && new URLSearchParams(location.search).has('paid')) {
   localStorage.setItem('paid', '1');
   history.replaceState(null, '', location.pathname);
+  $('status').textContent = 'Thank you, your payment went through. Go back to the tab with your results to save the record. If it has closed, choose your folder again here.';
 }
 const locked = () => CHECKOUT_URL && localStorage.getItem('paid') !== '1';
-$('price').textContent = locked() ? `${PRICE} per app, paid once.` : CHECKOUT_URL ? '' : 'Free during launch.';
-if (locked()) $('save').textContent = `Buy the record for ${PRICE}`;
+const showPrice = () => {
+  const free = CHECKOUT_URL ? '' : 'Free during launch.';
+  $('price').textContent = locked() ? `${PRICE} per app, paid once.` : free;
+  $('save').textContent = locked() ? `Buy the record for ${PRICE}` : 'Download the record';
+};
+showPrice();
+// Paying happens in another tab, which unlocks this one.
+addEventListener('storage', showPrice);
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -86,7 +93,7 @@ $('folder').addEventListener('change', async (event) => {
 
 $('form').addEventListener('submit', (event) => {
   event.preventDefault();
-  if (locked()) { location.href = CHECKOUT_URL; return; }
+  if (locked()) { open(CHECKOUT_URL, '_blank', 'noopener'); return; }
   const data = new FormData(event.target);
   const date = new Date().toISOString();
   const text = record({
