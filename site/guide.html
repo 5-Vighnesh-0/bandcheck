@@ -34,10 +34,11 @@
   <main>
     <section id="android">
       <h2>Android</h2>
-      <p>Google Play's Age Signals library works on Android 6 and newer. Add version 0.0.6 to your app's <code>build.gradle.kts</code>:</p>
-      <pre tabindex="0"><code>implementation("com.google.android.play:age-signals:0.0.6")</code></pre>
-      <p>Then ask for access when the app launches, and read the signal only if it is shared:</p>
-      <pre tabindex="0" id="kotlin"><code>import com.google.android.play.agesignals.*
+      <p>Google Play's Age Signals library needs <code>minSdk</code> 24 (Android 7) from version 0.0.6. Google's own guide still says Android 6. Add it to your app's <code>build.gradle.kts</code>:</p>
+      <pre tabindex="0" id="gradle"><code>implementation("com.google.android.play:age-signals:0.0.6")</code></pre>
+      <p>Put this in the Activity that opens your app and call <code>readAgeBand()</code> from <code>onCreate</code>. It asks for access first, and reads the signal only if it is shared:</p>
+      <pre tabindex="0" id="kotlin"><code>import android.util.Log
+import com.google.android.play.agesignals.*
 import com.google.android.play.agesignals.model.AgeSignalsStatus
 
 private fun readAgeBand() {
@@ -48,25 +49,38 @@ private fun readAgeBand() {
         .addOnSuccessListener { answer -&gt;
             when (answer.ageSignalsStatus()) {
                 AgeSignalsStatus.SHARED -&gt; readSharedAge(signals)
-                AgeSignalsStatus.VERIFICATION_REQUIRED -&gt; sendToPlayStoreToVerify()
+                AgeSignalsStatus.VERIFICATION_REQUIRED -&gt; {
+                    applyBand(null)
+                    sendToPlayStoreToVerify()
+                }
                 else -&gt; applyBand(null)
             }
         }
-        .addOnFailureListener { applyBand(null) }
+        .addOnFailureListener { noAnswer(it) }
 }
 
 private fun readSharedAge(signals: AgeSignalsManager) {
     signals.checkAgeSignals(AgeSignalsRequest.builder().build())
         .addOnSuccessListener { applyBand(it.ageLower()) }
-        .addOnFailureListener { applyBand(null) }
+        .addOnFailureListener { noAnswer(it) }
+}
+
+private fun noAnswer(error: Exception) {
+    Log.w("AgeBand", error)
+    applyBand(null)
 }</code></pre>
-      <p>You write <code>applyBand</code> and <code>sendToPlayStoreToVerify</code>. The first gets the lowest age in the band: 0, 13, 16 or 18. It gets <code>null</code> when there is no answer.</p>
+      <p>You write the two functions that are missing:</p>
+      <ul class="plain">
+        <li><code>applyBand</code> gets the lowest age in the band, usually 0, 13, 16 or 18. Custom ranges in Play Console and local rules can change these, so compare with <code>&gt;=</code>. It gets <code>null</code> when there is no answer.</li>
+        <li><code>sendToPlayStoreToVerify</code> explains why, then opens the Play Store. Call <code>readAgeBand()</code> again when the person comes back.</li>
+      </ul>
+      <p>Test with a build installed from a Play testing track. Google answers any other build with <code>APP_NOT_OWNED</code>.</p>
       <p class="links"><a href="https://developer.android.com/google/play/age-signals/request-age-signals">Google: request age signals</a> <a href="https://developer.android.com/google/play/age-signals/test-age-signals-api">Google: test your handling</a></p>
     </section>
 
     <section id="ios">
       <h2>iOS</h2>
-      <p>Apple's Declared Age Range works on iOS 26 and newer. In Xcode, open your app target, then Signing &amp; Capabilities, and add the Declared Age Range capability. In SwiftUI, add this modifier to your first screen, inside <code>if #available(iOS 26.0, *)</code>:</p>
+      <p>Apple's Declared Age Range works on iOS 26 and newer. In Xcode, open your app target, then Signing &amp; Capabilities, and add the Declared Age Range capability. In SwiftUI, use this modifier:</p>
       <pre tabindex="0" id="swift"><code>import DeclaredAgeRange
 import SwiftUI
 
@@ -79,7 +93,7 @@ struct AgeCheck: ViewModifier {
             do {
                 switch try await requestAgeRange(ageGates: 13, 16, 18) {
                 case .sharing(let range):
-                    applyBand(range.lowerBound ?? 0) // no lower bound: under 13
+                    applyBand(range.lowerBound ?? 0) // none: below your lowest gate
                 case .declinedSharing:
                     applyBand(nil)
                 @unknown default:
@@ -91,18 +105,19 @@ struct AgeCheck: ViewModifier {
         }
     }
 }</code></pre>
-      <p>In UIKit, call <code>AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: viewController)</code> and handle the same answers.</p>
+      <p>Add <code>.modifier(AgeCheck())</code> to your first screen inside <code>if #available(iOS 26.0, *)</code>. On older versions, call <code>applyBand(nil)</code> yourself, because there is nothing to ask.</p>
+      <p>In UIKit, use <code>try await AgeRangeService.shared.requestAgeRange(ageGates: 13, 16, 18, in: viewController)</code> and handle the same answers.</p>
       <p class="links"><a href="https://developer.apple.com/documentation/declaredagerange/requesting-people-share-their-age-range-with-your-app">Apple: request an age range</a></p>
     </section>
 
     <section id="libraries">
       <h2>Flutter, Expo, React Native and Capacitor</h2>
-      <p>These libraries wrap both stores. We have not tested them, so check that the version you install includes Google's age-signals 0.0.6.</p>
+      <p>These libraries wrap both stores. We read which Google library their latest versions include on 31 December 2026, but have not run them.</p>
       <ul class="plain">
-        <li>Flutter: <code>age_range_signals</code></li>
-        <li>Expo: <code>expo-age-range</code></li>
-        <li>React Native: <code>react-native-age-signals</code> or <code>react-native-play-age-range-declaration</code></li>
-        <li>Capacitor: <code>@capgo/capacitor-age-range</code> or <code>@capawesome/capacitor-age-signals</code></li>
+        <li>Flutter: <code>age_range_signals</code> includes 0.0.6.</li>
+        <li>Expo: <code>expo-age-range</code> includes 0.0.4. Its versions for Expo SDK 55 and 56 include 0.0.3, which cannot ask for access.</li>
+        <li>React Native: <code>react-native-play-age-range-declaration</code> includes 0.0.6. <code>react-native-age-signals</code> includes 0.0.4, and on iOS it does not separate 13 to 15 from 16 to 17.</li>
+        <li>Capacitor: <code>@capgo/capacitor-age-range</code> and <code>@capawesome/capacitor-age-signals</code> include 0.0.6.</li>
       </ul>
     </section>
 
@@ -113,15 +128,17 @@ struct AgeCheck: ViewModifier {
         <li><b>Android never asks for access.</b> Since version 0.0.4, <code>requestAgeSignalsAccess()</code> has to come before <code>checkAgeSignals()</code>.</li>
         <li><b>The app still reads <code>userStatus</code>.</b> Google stopped supporting it in 0.0.4. Use <code>ageRangeSource</code> and <code>significantChangeStatus</code>.</li>
         <li><b>The iOS capability is missing.</b> The code needs the <code>com.apple.developer.declared-age-range</code> entitlement.</li>
-        <li><b>The signal reaches analytics or ads.</b> Google allows it only for giving people an experience that suits their age.</li>
+        <li><b>The signal reaches analytics or ads.</b> Google bans using it for advertising, marketing, profiling or analytics. California also limits passing it to other companies.</li>
       </ul>
     </section>
 
     <section id="decide">
       <h2>Decide what each band sees</h2>
-      <p>Once you receive a signal, California treats you as knowing that user's age range. Choose what your app does for each band and for people who give no answer, even if the choice is to change nothing.</p>
+      <p>Once you receive a signal, California treats you as knowing that user's age range. Choose what your app does for each band and for people who give no answer.</p>
+      <p>Knowing that someone is under 13 can bring other duties. The US children's privacy rule, COPPA, requires a parent's consent before you collect a child's personal information, so get advice before you leave that band unchanged.</p>
+      <p>If your app was updated since 1 January 2026, California gives you until 1 July 2027 to ask people who downloaded it before 2027.</p>
       <p>California's law does not ask you to keep a written record. A dated note of what you checked and decided is still useful when someone asks later, and Bandcheck can make one from your scan.</p>
-      <p class="links"><a href="https://lexlint.io/l/us-ca-assembly-bill-1856-2025-2026-regular-sessi">LexLint summary of AB 1856</a> <a href="https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260AB1856">Official text</a> <a href="./#rules">Dates in other places</a></p>
+      <p class="links"><a href="https://lexlint.io/l/us-ca-assembly-bill-1856-2025-2026-regular-sessi">LexLint summary of AB 1856</a> <a href="https://leginfo.legislature.ca.gov/faces/billTextClient.xhtml?bill_id=202520260AB1856">Official text</a> <a href="https://www.law.cornell.edu/cfr/text/16/312.3">COPPA rule</a> <a href="./#rules">Dates in other places</a></p>
       <a class="button" href="./#check">Check if your app asks</a>
     </section>
   </main>

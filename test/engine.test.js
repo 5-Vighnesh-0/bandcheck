@@ -158,5 +158,5 @@ test('command line exit codes: 1 for gaps, 0 when complete, 2 when unreadable', 
 test('the code in the guide passes the check', () => {
   const page = readFileSync(new URL('../site/guide.html', import.meta.url), 'utf8');
   const snippet = (id) => page.split(`id="${id}"><code>`)[1].split('</code>')[0].replaceAll('&gt;', '>');
-  assert.deepEqual(levels([gradle(DEP), kt(snippet('kotlin')), pbx, swift(snippet('swift')), entitlements]), ['android:ok', 'ios:ok']);
+  assert.deepEqual(levels([gradle(snippet('gradle')), kt(snippet('kotlin')), pbx, swift(snippet('swift')), entitlements]), ['android:ok', 'ios:ok']);
 });

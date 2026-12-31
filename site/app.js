@@ -15,9 +15,10 @@ let scan = null;
 let picks = 0;
 
 $('checked').textContent = RULES_CHECKED;
+// Links open in a new tab, because leaving this one can lose the scan and the decisions typed below it.
 for (const law of LAWS) {
-  const links = [el('a', { href: law.source, rel: 'noopener' }, `Source: ${law.by}`)];
-  if (law.official) links.push(el('a', { href: law.official, rel: 'noopener' }, law.id === 'ca' ? 'Official text' : 'Google Play dates'));
+  const links = [el('a', { href: law.source, target: '_blank', rel: 'noopener' }, `Source: ${law.by}`)];
+  if (law.official) links.push(el('a', { href: law.official, target: '_blank', rel: 'noopener' }, law.id === 'ca' ? 'Official text' : 'Google Play dates'));
   $('laws').append(el('li', {}, el('b', {}, law.place), el('p', { className: 'when' }, law.when), el('p', {}, law.what), el('p', { className: 'links' }, ...links)));
   $('places').append(el('label', {}, el('input', { type: 'checkbox', name: 'place', value: law.id, checked: true }), law.place));
 }
@@ -81,7 +82,7 @@ async function show(files, sample = false) {
     el('strong', { className: f.level }, LEVELS[f.level]),
     el('div', {},
       el('h3', {}, f.title),
-      el('p', {}, `${f.fix} `, el('a', { href: f.source, rel: 'noopener' }, 'Read the docs')),
+      el('p', {}, `${f.fix} `, el('a', { href: f.source, target: '_blank', rel: 'noopener' }, 'Read the docs')),
       ...(f.file ? [el('p', {}, el('code', {}, `${f.file}:${f.line}`))] : [])))));
   const name = $('form').elements.app;
   name.readOnly = sample; // a sample result must never be saved under a real app's name
