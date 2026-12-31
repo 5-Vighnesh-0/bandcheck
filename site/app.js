@@ -10,13 +10,14 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const CHOICES = ['No change', 'Some features limited', 'Parent approval needed', 'App not available', 'Treated as under 18'];
+const EXAMPLE = 'Notes (a made-up sample)';
 let scan = null;
 
 $('checked').textContent = RULES_CHECKED;
 for (const law of LAWS) {
   const links = [el('a', { href: law.source, rel: 'noopener' }, `Source: ${law.by}`)];
-  if (law.official) links.push(' ', el('a', { href: law.official, rel: 'noopener' }, law.id === 'ca' ? 'Official text' : 'Google Play dates'));
-  $('laws').append(el('div', {}, el('dt', {}, el('b', {}, law.place), law.when), el('dd', {}, `${law.what} `, ...links)));
+  if (law.official) links.push(el('a', { href: law.official, rel: 'noopener' }, law.id === 'ca' ? 'Official text' : 'Google Play dates'));
+  $('laws').append(el('li', {}, el('b', {}, law.place), el('p', { className: 'when' }, law.when), el('p', {}, law.what), el('p', { className: 'links' }, ...links)));
   $('places').append(el('label', {}, el('input', { type: 'checkbox', name: 'place', value: law.id, checked: true }), law.place));
 }
 [...BANDS.keys()].reverse().forEach((i) => {
@@ -49,11 +50,15 @@ addEventListener('storage', showPrice);
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-async function show(files) {
-  // Clear the last app first, so a failed scan can never be saved under its results.
+// Clear the last app first, so a failed scan can never be saved under its results.
+function clear() {
   scan = null;
   $('results').hidden = $('decide').hidden = true;
   $('saved').textContent = '';
+}
+
+async function show(files, sample = false) {
+  clear();
   const result = analyze(files);
   if (!result.platforms.length) {
     $('status').textContent = 'No iOS or Android app found in that folder. Choose the folder that holds your Xcode, Gradle, Flutter or Expo project.';
@@ -63,10 +68,11 @@ async function show(files) {
   $('status').textContent = '';
   const missing = result.findings.filter((f) => f.level === 'missing').length;
   const fixes = result.findings.filter((f) => f.level === 'fix').length;
-  let title = 'Your app asks for the age signal';
-  if (missing === result.platforms.length) title = 'Your app does not ask for the age signal';
-  else if (missing) title = 'Your app is missing the request on one platform';
-  else if (fixes) title = `Your app has ${count(fixes, 'thing')} to fix`;
+  const app = sample ? 'This sample app' : 'Your app';
+  let title = `${app} asks for the age signal`;
+  if (missing === result.platforms.length) title = `${app} does not ask for the age signal`;
+  else if (missing) title = `${app} is missing the request on one platform`;
+  else if (fixes) title = `${app} has ${count(fixes, 'thing')} to fix`;
   else if (!result.findings.some((f) => f.level === 'ok')) title = 'We could not confirm that your app asks';
   $('results-title').textContent = title;
   $('results-sub').textContent = `Read ${count(result.filesRead, 'file')}. Found ${result.platforms.map((p) => (p === 'ios' ? 'iOS' : 'Android')).join(' and ')}.`;
@@ -76,21 +82,33 @@ async function show(files) {
       el('h3', {}, f.title),
       el('p', {}, `${f.fix} `, el('a', { href: f.source, rel: 'noopener' }, 'Read the docs')),
       ...(f.file ? [el('p', {}, el('code', {}, `${f.file}:${f.line}`))] : [])))));
+  const name = $('form').elements.app;
+  if (sample) name.value = EXAMPLE;
+  else if (name.value === EXAMPLE) name.value = '';
   $('results').hidden = $('decide').hidden = false;
-  $('results-title').focus();
 }
 
-$('sample').addEventListener('click', () => show(SAMPLE));
+// The page opens with a real result for a made-up app, so there is something to read before you scan.
+// Someone coming back from paying has a message to read instead.
+if (!$('status').textContent) show(SAMPLE, true);
+$('sample').addEventListener('click', async () => {
+  await show(SAMPLE, true);
+  $('results-title').focus();
+});
+for (const button of document.querySelectorAll('.pick')) button.addEventListener('click', () => $('folder').click());
 $('folder').addEventListener('change', async (event) => {
   const picked = [...event.target.files];
   event.target.value = '';
   if (!picked.length) return;
+  clear();
   $('status').textContent = 'Reading your project';
+  $('check').scrollIntoView();
   try {
     const wanted = picked
       .map((file) => ({ file, path: file.webkitRelativePath.split('/').slice(1).join('/') }))
       .filter(({ file, path }) => shouldRead(path) && fits(path, file.size));
     await show(await Promise.all(wanted.map(async ({ file, path }) => ({ path, text: await file.text() }))));
+    $(scan ? 'results-title' : 'status').focus();
   } catch {
     $('status').textContent = 'Your browser could not read some of those files. Close any program that is changing them, then choose the folder again.';
   }

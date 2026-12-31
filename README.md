@@ -51,4 +51,4 @@ node --test
 
 To charge for the record, set `CHECKOUT_URL` in [`site/config.js`](site/config.js).
 
-MIT licence. The Familjen Grotesk font is under the [SIL Open Font License](site/font/LICENSE.txt).
+MIT licence. The Anybody and Instrument Sans fonts are under the SIL Open Font License ([Anybody](site/font/anybody-LICENSE.txt), [Instrument Sans](site/font/instrument-sans-LICENSE.txt)).

@@ -8,86 +8,142 @@
   <meta property="og:title" content="Does your app ask how old its users are?">
   <meta property="og:description" content="Check your iOS or Android project for the age signal new laws expect. Your code stays in your browser.">
   <meta property="og:image" content="https://bandcheck-roan.vercel.app/preview.png">
-  <meta property="og:image:alt" content="Bandcheck: does your app ask how old its users are?">
+  <meta property="og:image:alt" content="Bandcheck: does your app ask how old its users are? A phone wearing four wristbands, one for each age band.">
   <meta property="og:url" content="https://bandcheck-roan.vercel.app/">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#dfe9ea">
+  <meta name="theme-color" content="#0d6b45">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preload" href="font/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="font/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the check</a>
-  <main id="main">
-    <header class="hero">
-      <div class="pitch">
-        <p class="brand">Bandcheck</p>
-        <h1>Does your app ask how old its users are?</h1>
-        <p class="lead">From 1 January 2027, California expects apps to request an age signal when they are downloaded and launched. A Texas law is already in effect. Choose your project folder to see whether your app asks.</p>
-        <div class="actions">
-          <label class="button" for="folder">Choose app folder</label>
-          <input id="folder" class="visually-hidden" type="file" webkitdirectory multiple>
-          <button id="sample" class="quiet" type="button">Try a sample app</button>
+  <a class="skip" href="#check">Skip to the check</a>
+  <main>
+    <div id="gate" class="gate">
+      <header class="hero">
+        <nav aria-label="Page">
+          <a class="brand" href="#gate">Bandcheck</a>
+          <a href="#check">Sample</a>
+          <a href="#rules">Dates</a>
+          <a href="#terminal">Terminal</a>
+        </nav>
+        <div id="pitch" class="pitch">
+          <h1>Does your app ask how old its users are?</h1>
+          <p class="lead">California expects apps to ask from 1 January 2027, and a Texas law is already in effect. Choose your project folder to see if yours does.</p>
+          <div class="actions">
+            <label class="button" for="folder">Choose app folder</label>
+            <input id="folder" class="visually-hidden" type="file" webkitdirectory multiple aria-label="Choose app folder">
+            <button id="sample" class="quiet" type="button">See a sample result</button>
+          </div>
+          <p class="note">Your code is read in this tab and never uploaded.</p>
         </div>
-        <p class="note">Your code is read in this tab and never uploaded. Works with Kotlin, Java, Swift, Flutter, Expo, React Native and Capacitor projects.</p>
-        <p id="status" class="status" role="status" tabindex="-1"></p>
+      </header>
+
+      <div class="stage" aria-hidden="true">
+        <canvas id="back"></canvas>
+        <div id="phone" class="phone">
+          <p class="app">Notes</p>
+          <p class="signal">Age signal <b id="signal">not asked</b></p>
+          <ul id="features">
+            <li>Write notes <b>On</b></li>
+            <li>Share with friends <b>On</b></li>
+            <li>Public profile <b>On</b></li>
+            <li>Messages from strangers <b>On</b></li>
+          </ul>
+          <p class="memo"><b>Packing list</b>Tent, torch, spare socks</p>
+          <p class="memo"><b>Song ideas</b>Something with a slow start</p>
+          <p class="memo"><b>Saturday</b>Meet at the north gate, 2 pm</p>
+          <div class="flat"><span>18+</span><span>16 to 17</span><span>13 to 15</span><span>Under 13</span></div>
+        </div>
+        <canvas id="front"></canvas>
       </div>
-      <div class="ruler" aria-hidden="true">
-        <span class="band b4">18 and over</span><span class="band b3">16 to 17</span><span class="band b2">13 to 15</span><span class="band b1">Under 13</span>
+
+      <div id="beats" class="beats">
+        <div><h2>Your app opens. It can't tell who is holding the phone.</h2></div>
+        <div><h2>So it asks the store for an age band.</h2><p>Not a birthday. The App Store or Google Play sends back a range, if there is one to share.</p></div>
+        <div><h3>Under 13</h3><p>Maybe a parent approves sharing first.</p></div>
+        <div><h3>13 to 15</h3><p>Maybe the public profile stays off.</p></div>
+        <div><h3>16 to 17</h3><p>Maybe strangers still can't send messages.</p></div>
+        <div><h3>18 and over</h3><p>Maybe nothing changes. That is a decision too.</p></div>
+        <div><h2>You decide what each band sees. But does your code ask?</h2></div>
       </div>
-    </header>
+    </div>
 
-    <section id="results" hidden aria-labelledby="results-title">
-      <h2 id="results-title" tabindex="-1"></h2>
-      <p id="results-sub"></p>
-      <ul id="findings" class="findings"></ul>
-    </section>
-
-    <section id="decide" hidden aria-labelledby="decide-title">
-      <h2 id="decide-title">Decide what each age band sees</h2>
-      <p>Once you receive a signal, California treats you as knowing the user's age range. Write down what your app does for each band, even when the answer is nothing.</p>
-      <form id="form">
-        <div id="chart" class="chart"></div>
-        <div class="fields">
-          <label>App name <input name="app" autocomplete="off" required></label>
-          <label>App version <input name="version" autocomplete="off"></label>
-          <label>Decided by <input name="person" autocomplete="name"></label>
+    <section id="check" class="check" aria-label="Check result">
+      <p id="status" class="status" role="status" tabindex="-1"></p>
+      <button class="pick" type="button">Choose app folder</button>
+      <div id="results" class="results" hidden>
+        <div class="verdict">
+          <h2 id="results-title" tabindex="-1"></h2>
+          <p id="results-sub"></p>
+          <button class="pick" type="button">Choose app folder</button>
+          <p class="note">Works with Kotlin, Java, Swift, Flutter, Expo, React Native and Capacitor projects.</p>
         </div>
-        <fieldset id="places"><legend>Where is the app offered?</legend></fieldset>
-        <div class="actions">
-          <button id="save" type="submit">Download the record</button>
-          <span id="price" class="note"></span>
+        <ul id="findings" class="findings"></ul>
+      </div>
+
+      <div id="decide" class="decide" hidden>
+        <h2 id="decide-title">Decide what each age band sees</h2>
+        <p>Once you receive a signal, California treats you as knowing the user's age range. Write down what your app does for each band, even when the answer is nothing.</p>
+        <form id="form" aria-labelledby="decide-title">
+          <div id="chart" class="chart"></div>
+          <div class="fields">
+            <label>App name <input name="app" autocomplete="off" required></label>
+            <label>App version <input name="version" autocomplete="off"></label>
+            <label>Decided by <input name="person" autocomplete="name"></label>
+          </div>
+          <fieldset id="places"><legend>Where is the app offered?</legend></fieldset>
+          <div class="actions">
+            <button id="save" type="submit">Download the record</button>
+            <span id="price" class="note"></span>
+          </div>
+          <p id="saved" class="status" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="rules" class="rules" aria-labelledby="laws-title">
+      <div class="hold">
+        <div class="intro">
+          <h2 id="laws-title">Where the rules stand</h2>
+          <p>Last checked on <span id="checked"></span>. These laws are changing quickly, so read the source before you rely on a date.</p>
         </div>
-        <p id="saved" class="status" role="status"></p>
-      </form>
+        <ul id="laws" class="laws" tabindex="0" aria-labelledby="laws-title"></ul>
+      </div>
     </section>
 
-    <section aria-labelledby="laws-title">
-      <h2 id="laws-title">Where the rules stand</h2>
-      <p>Last checked on <span id="checked"></span>. These laws are changing quickly, so read the source before you rely on a date.</p>
-      <dl id="laws" class="laws"></dl>
+    <section id="terminal" class="terminal" aria-labelledby="ci-title">
+      <div>
+        <h2 id="ci-title">Check every build</h2>
+        <p>The same check runs in a terminal or in CI. It exits with an error when the request is missing or needs a fix.</p>
+        <pre tabindex="0"><code>npx github:5-Vighnesh-0/bandcheck path/to/your/app</code></pre>
+      </div>
+      <div>
+        <h2 id="limits-title">What it can't tell you</h2>
+        <ul class="plain">
+          <li>It reads code without running it, so test on a real device that an answer comes back.</li>
+          <li>It looks for known names, so it can miss a request made through your own private library.</li>
+          <li>It does not recognise Unity, Unreal, .NET MAUI, XcodeGen or Kotlin Multiplatform iOS projects yet.</li>
+          <li>In a folder with several apps, one that asks can hide one that does not. Scan each app separately.</li>
+          <li>It does not decide which laws apply to you, and it is not legal advice. Ask a lawyer about your own app.</li>
+        </ul>
+      </div>
     </section>
 
-    <section aria-labelledby="ci-title">
-      <h2 id="ci-title">Check every build</h2>
-      <p>The same check runs in a terminal or in CI. It exits with an error when the request is missing or needs a fix.</p>
-      <pre tabindex="0"><code>npx github:5-Vighnesh-0/bandcheck path/to/your/app</code></pre>
-    </section>
-
-    <section aria-labelledby="limits-title">
-      <h2 id="limits-title">What this check cannot tell you</h2>
-      <ul class="plain">
-        <li>It reads code without running it, so test on a real device that an answer comes back.</li>
-        <li>It looks for known names, so it can miss a request made through your own private library.</li>
-        <li>It does not recognise Unity, Unreal, .NET MAUI, XcodeGen or Kotlin Multiplatform iOS projects yet.</li>
-        <li>In a folder with several apps, one that asks can hide one that does not. Scan each app separately.</li>
-        <li>It does not decide which laws apply to you, and it is not legal advice. Ask a lawyer about your own app.</li>
-      </ul>
+    <section id="close" class="close" aria-labelledby="close-title">
+      <h2 id="close-title">Does yours ask?</h2>
+      <div class="strap">
+        <span class="end left" aria-hidden="true"></span>
+        <span class="end right" aria-hidden="true"></span>
+        <button class="pick" type="button">Choose app folder</button>
+      </div>
+      <footer>
+        <p>Bandcheck is open source and is not affiliated with Apple, Google or any government. <a href="https://github.com/5-Vighnesh-0/bandcheck">Read the code or report a wrong result</a></p>
+      </footer>
     </section>
   </main>
-  <footer>
-    <p>Bandcheck is open source and is not affiliated with Apple, Google or any government. <a href="https://github.com/5-Vighnesh-0/bandcheck">Read the code or report a wrong result</a></p>
-  </footer>
   <script type="module" src="app.js"></script>
+  <script type="module" src="scene.js"></script>
 </body>
 </html>
